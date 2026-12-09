@@ -1,3 +1,4 @@
+import re
 import sys
 import time
 from pathlib import Path
@@ -56,7 +57,7 @@ def normalize_text(text):
     for char in [
         ".", ",", "(", ")", "[", "]",
         "{", "}", "-", "_", "/", "\\",
-        "&", "'"
+        "&", "'", "?", "!", ":"
     ]:
         text = text.replace(char, " ")
 
@@ -91,24 +92,31 @@ def find_course(question):
 
     question_normalized = normalize_text(question)
 
+    best_row = None
+    best_length = 0
+
     for _, row in df.iterrows():
 
         course_name = str(row["Course Name"])
-
         course_normalized = normalize_text(course_name)
 
-        # Full course name
-        if course_normalized in question_normalized:
-            return row
+        candidates = [course_normalized]
 
-        # Base course name
         base_name = course_name.split("(")[0].strip()
         base_normalized = normalize_text(base_name)
+        if base_normalized and base_normalized != course_normalized:
+            candidates.append(base_normalized)
 
-        if base_normalized and base_normalized in question_normalized:
-            return row
+        for candidate in candidates:
+            if not candidate:
+                continue
+            pattern = rf"(?<!\w){re.escape(candidate)}(?!\w)"
+            if re.search(pattern, question_normalized):
+                if len(candidate) > best_length:
+                    best_length = len(candidate)
+                    best_row = row
 
-    return None
+    return best_row
 
 
 # ============================================================
@@ -236,7 +244,7 @@ def check_unknown_course(question):
     if has_course_indicator:
 
         return (
-            "ℹ️ Information Not Available\n\n"
+            "### ℹ️ Information Not Available\n\n"
             "The course mentioned in your question is not "
             "available in the provided university data."
         )
@@ -252,12 +260,18 @@ def get_all_courses():
 
     df = get_course_data()
 
-    answer = "📚 Available Courses\n\n"
+    lines = [f"### 📚 Available Courses ({len(df)})\n"]
 
-    for _, row in df.iterrows():
-        answer += f"🎓 {row['Course Name']}\n"
+    for idx, (_, row) in enumerate(df.iterrows(), start=1):
+        lines.append(
+            f"{idx}. 🎓 **{row['Course Name']}** — *{row['Department']} ({row['Duration']})*"
+        )
 
-    return answer.strip()
+    lines.append(
+        "\n*Tip: Ask about any course for its eligibility, fees, seats, or admission process.*"
+    )
+
+    return "\n".join(lines)
 
 
 # ============================================================
@@ -271,8 +285,8 @@ def get_course_count():
     total_courses = len(df)
 
     return (
-        "🎓 Total Courses\n\n"
-        f"There are {total_courses} courses "
+        "### 🎓 Total Courses\n\n"
+        f"There are **{total_courses} courses** "
         "offered by the university."
     )
 
@@ -285,16 +299,18 @@ def get_all_course_durations():
 
     df = get_course_data()
 
-    answer = "⏳ Duration of All Courses\n\n"
+    lines = [
+        "### ⏳ Duration of All Courses\n",
+        "| Course | Duration |",
+        "| :--- | :--- |",
+    ]
 
     for _, row in df.iterrows():
+        course_name = str(row["Course Name"]).replace("|", "/")
+        duration = str(row["Duration"]).replace("|", "/")
+        lines.append(f"| **{course_name}** | {duration} |")
 
-        answer += (
-            f"🎓 {row['Course Name']}\n"
-            f"⏳ Duration: {row['Duration']}\n\n"
-        )
-
-    return answer.strip()
+    return "\n".join(lines)
 
 
 # ============================================================
@@ -305,17 +321,19 @@ def get_all_course_fees():
 
     df = get_course_data()
 
-    answer = "📊 Fee Structure\n\n"
+    lines = [
+        "### 📊 Fee Structure\n",
+        "| Course | 1st Sem Fee | 2nd Sem Fee |",
+        "| :--- | ---: | ---: |",
+    ]
 
     for _, row in df.iterrows():
+        course_name = str(row["Course Name"]).replace("|", "/")
+        sem1 = str(row["1st Sem Fee (Rs.)"]).replace("|", "/")
+        sem2 = str(row["2nd Sem Fee (Rs.)"]).replace("|", "/")
+        lines.append(f"| **{course_name}** | ₹{sem1} | ₹{sem2} |")
 
-        answer += (
-            f"🎓 {row['Course Name']}\n"
-            f"💰 1st Sem Fee: ₹{row['1st Sem Fee (Rs.)']}\n"
-            f"💰 2nd Sem Fee: ₹{row['2nd Sem Fee (Rs.)']}\n\n"
-        )
-
-    return answer.strip()
+    return "\n".join(lines)
 
 
 # ============================================================
@@ -326,7 +344,11 @@ def get_all_course_seats():
 
     df = get_course_data()
 
-    answer = "🪑 Seats in All Courses\n\n"
+    lines = [
+        "### 🪑 Seats in All Courses\n",
+        "| Course | Total Seats |",
+        "| :--- | ---: |",
+    ]
 
     total_seats = 0
 
@@ -343,17 +365,14 @@ def get_all_course_seats():
         else:
             seats = row["Total Seats"]
 
-        answer += (
-            f"🎓 {row['Course Name']}: "
-            f"{seats}\n"
-        )
+        course_name = str(row["Course Name"]).replace("|", "/")
+        lines.append(f"| **{course_name}** | {seats} |")
 
-    answer += (
-        f"\n🪑 Total Seats Across All Courses: "
-        f"{total_seats}"
+    lines.append(
+        f"\n🪑 **Total Seats Across All Courses:** {total_seats}"
     )
 
-    return answer.strip()
+    return "\n".join(lines)
 
 
 # ============================================================
@@ -363,20 +382,20 @@ def get_all_course_seats():
 def get_course_comparison():
 
     return (
-        "🤔 Choosing the Right Course\n\n"
+        "### 🤔 Choosing the Right Course\n\n"
 
         "There is no single best course for every student.\n\n"
 
-        "📚 Available Information\n\n"
+        "#### 📚 Available Information\n\n"
 
         "The university data can be used to compare courses "
         "using these details:\n\n"
 
-        "🎓 Eligibility\n"
-        "⏳ Duration\n"
-        "🪑 Total Seats\n"
-        "💰 Fees\n"
-        "📝 Admission Mode\n\n"
+        "- 🎓 **Eligibility**\n"
+        "- ⏳ **Duration**\n"
+        "- 🪑 **Total Seats**\n"
+        "- 💰 **Fees**\n"
+        "- 📝 **Admission Mode**\n\n"
 
         "Please mention the courses you want to compare."
     )
@@ -389,22 +408,22 @@ def get_course_comparison():
 def get_general_admission_information():
 
     return (
-        "📝 Admission Information\n\n"
+        "### 📝 Admission Information\n\n"
 
         "Admission details vary by course.\n\n"
 
-        "📋 The university data includes:\n\n"
+        "**📋 The university data includes:**\n\n"
 
-        "• Admission Mode\n"
-        "• Eligibility Criteria\n"
-        "• Admission Process\n\n"
+        "- Admission Mode\n"
+        "- Eligibility Criteria\n"
+        "- Admission Process\n\n"
 
         "Please mention a course name to get its "
         "specific admission process.\n\n"
 
-        "For example:\n"
-        "• What is the admission process for BBA?\n"
-        "• What is the admission process for MBA?"
+        "**For example:**\n\n"
+        "- *What is the admission process for BBA?*\n"
+        "- *What is the admission process for MBA?*"
     )
 
 
@@ -420,18 +439,18 @@ def get_course_overview(question):
         return None
 
     return (
-        f"🎓 {course['Course Name']}\n\n"
+        f"### 🎓 {course['Course Name']}\n\n"
 
-        f"📚 Department: {course['Department']}\n"
-        f"⏳ Duration: {course['Duration']}\n"
-        f"🪑 Total Seats: {course['Total Seats']}\n"
-        f"📝 Admission Mode: {course['Admission Mode']}\n"
-        f"📈 Eligibility: {course['Eligibility Criteria']}\n"
-        f"💰 1st Sem Fee: ₹{course['1st Sem Fee (Rs.)']}\n"
-        f"💰 2nd Sem Fee: ₹{course['2nd Sem Fee (Rs.)']}\n"
-        f"👨‍🏫 Chairperson / HOD: {course['Chairperson / HOD']}\n"
-        f"📞 Contact: {course['Contact & Helpline']}\n"
-        f"📝 Admission Process: {course['Admission Process']}"
+        f"- 📚 **Department:** {course['Department']}\n"
+        f"- ⏳ **Duration:** {course['Duration']}\n"
+        f"- 🪑 **Total Seats:** {course['Total Seats']}\n"
+        f"- 📝 **Admission Mode:** {course['Admission Mode']}\n"
+        f"- 📈 **Eligibility:** {course['Eligibility Criteria']}\n"
+        f"- 💰 **1st Sem Fee:** ₹{course['1st Sem Fee (Rs.)']}\n"
+        f"- 💰 **2nd Sem Fee:** ₹{course['2nd Sem Fee (Rs.)']}\n"
+        f"- 👨‍🏫 **Chairperson / HOD:** {course['Chairperson / HOD']}\n"
+        f"- 📞 **Contact:** {course['Contact & Helpline']}\n"
+        f"- 📝 **Admission Process:** {course['Admission Process']}"
     )
 
 
@@ -447,8 +466,8 @@ def get_course_eligibility(question):
         return None
 
     return (
-        f"🎓 {course['Course Name']} Eligibility\n\n"
-        f"📋 Eligibility Criteria: "
+        f"### 🎓 {course['Course Name']} Eligibility\n\n"
+        f"📋 **Eligibility Criteria:** "
         f"{course['Eligibility Criteria']}"
     )
 
@@ -465,9 +484,9 @@ def get_course_fee(question):
         return None
 
     return (
-        f"💰 {course['Course Name']} Fee Structure\n\n"
-        f"💰 1st Sem Fee: ₹{course['1st Sem Fee (Rs.)']}\n"
-        f"💰 2nd Sem Fee: ₹{course['2nd Sem Fee (Rs.)']}"
+        f"### 💰 {course['Course Name']} Fee Structure\n\n"
+        f"- **1st Sem Fee:** ₹{course['1st Sem Fee (Rs.)']}\n"
+        f"- **2nd Sem Fee:** ₹{course['2nd Sem Fee (Rs.)']}"
     )
 
 
@@ -483,8 +502,8 @@ def get_course_duration(question):
         return None
 
     return (
-        f"⏳ {course['Course Name']} Duration\n\n"
-        f"⏳ Duration: {course['Duration']}"
+        f"### ⏳ {course['Course Name']} Duration\n\n"
+        f"⏳ **Duration:** {course['Duration']}"
     )
 
 
@@ -500,7 +519,7 @@ def get_course_admission(question):
         return None
 
     return (
-        f"📝 {course['Course Name']} Admission Process\n\n"
+        f"### 📝 {course['Course Name']} Admission Process\n\n"
         f"📋 {course['Admission Process']}"
     )
 
@@ -517,8 +536,8 @@ def get_course_seats(question):
         return None
 
     return (
-        f"🪑 {course['Course Name']} Seats\n\n"
-        f"🪑 Total Seats: {course['Total Seats']}"
+        f"### 🪑 {course['Course Name']} Seats\n\n"
+        f"🪑 **Total Seats:** {course['Total Seats']}"
     )
 
 
@@ -534,8 +553,8 @@ def get_course_hod(question):
         return None
 
     return (
-        f"👨‍🏫 {course['Course Name']}\n\n"
-        f"👨‍🏫 Chairperson / HOD: "
+        f"### 👨‍🏫 {course['Course Name']}\n\n"
+        f"👨‍🏫 **Chairperson / HOD:** "
         f"{course['Chairperson / HOD']}"
     )
 
@@ -552,8 +571,8 @@ def get_course_contact(question):
         return None
 
     return (
-        f"📞 {course['Course Name']} Contact Information\n\n"
-        f"📞 Contact & Helpline: "
+        f"### 📞 {course['Course Name']} Contact Information\n\n"
+        f"📞 **Contact & Helpline:** "
         f"{course['Contact & Helpline']}"
     )
 
@@ -992,6 +1011,7 @@ def generate_answer(question: str):
             "details of",
             "information on",
             "give me information",
+            "what is ",
         ]
     )
 

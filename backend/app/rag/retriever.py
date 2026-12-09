@@ -9,17 +9,18 @@ PERSIST_DIRECTORY = str(PROJECT_ROOT / "data" / "chroma_db")
 
 
 @lru_cache(maxsize=1)
-def get_retriever(k=3):
+def _get_vector_store():
     embeddings = get_embeddings()
 
-    vector_store = Chroma(
+    return Chroma(
         persist_directory=PERSIST_DIRECTORY,
         embedding_function=embeddings,
         collection_name="university_courses"
     )
 
-    retriever = vector_store.as_retriever(
+
+def get_retriever(k=3):
+    vector_store = _get_vector_store()
+    return vector_store.as_retriever(
         search_kwargs={"k": k}
     )
-
-    return retriever

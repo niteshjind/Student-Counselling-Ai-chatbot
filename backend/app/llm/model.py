@@ -7,7 +7,7 @@ def get_llm():
     return ChatOllama(
         model="llama3.2",
         temperature=0,
-        num_predict=250,
+        num_predict=400,
         keep_alive="10m"
     )
 
