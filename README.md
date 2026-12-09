@@ -1,89 +1,72 @@
-# 🎓 Student Counselling AI Chatbot
+# 🎓 Degree Desk — CRSU Student Counselling AI Chatbot
 
-An AI-powered student counselling chatbot designed to provide accurate information about university courses, admissions, eligibility, fees, duration, seats, and other course-related details.
+**Degree Desk** is an AI-powered student counselling assistant built for **Chaudhary Ranbir Singh University (CRSU), Jind**. It is integrated as a floating chat widget inside a CRSU IUMS-style university portal and provides instant, grounded answers about university courses, admissions, eligibility, fees, duration, seats, and department contacts.
 
-The chatbot uses a Retrieval-Augmented Generation (RAG) architecture to retrieve relevant information from university course data before generating an answer with a local Large Language Model.
+The chatbot combines **direct structured course lookup** with a **Retrieval-Augmented Generation (RAG)** pipeline powered by ChromaDB and a local Large Language Model via Ollama.
 
 ---
 
 ## 📌 Project Overview
 
-Students often need to search through different sources to find information about university courses and admissions.
+Students exploring university admissions often have to search across multiple portals and PDFs to find reliable course details.
 
-This project provides a conversational interface where students can simply ask questions such as:
+**Degree Desk** provides a conversational interface where students can ask questions such as:
 
-* What courses are available?
-* What is the eligibility for BBA?
-* What is the fee for B.Tech?
-* What is the admission process for MBA?
-* How many seats are available?
-* Who is the HOD of a particular course?
-
-The chatbot retrieves relevant information from the university's course dataset and uses an LLM to generate a natural-language response.
+* *What courses are available?*
+* *What is the eligibility for BBA?*
+* *What is the fee for B.Tech?*
+* *What is the admission process for MBA?*
+* *How many seats are available?*
+* *Who is the HOD of M.Com?*
+* *What is its duration?* *(session-aware follow-up questions)*
 
 ---
 
 ## ✨ Features
 
-* 🎓 Course information
-* 📚 Course eligibility details
-* 💰 Semester-wise fee information
-* 📝 Admission process
-* ⏳ Course duration
-* 🪑 Total seats
-* 👨‍🏫 HOD / Chairperson information
-* 📞 Contact and helpline information
-* 🔎 RAG-based information retrieval
-* 🤖 Local LLM using Ollama
-* ⚡ Cached embeddings and retriever
-* 🧪 Automated testing
-* 🚫 No external LLM API required
+* 🎓 **CRSU University Portal UI** with a floating **Degree Desk** popup chat widget
+* 🧠 **Multi-User Session Memory** using UUID session IDs (`sessionStorage` + thread-safe backend `SessionManager` with TTL expiration and history limits)
+* 🔄 **New Conversation / Clear Chat** to reset chat context safely via `POST /session/clear`
+* 📝 **Rich Markdown & Table Rendering** (`react-markdown` + `remark-gfm`) for formatted course lists, fee tables, seat tables, and eligibility details
+* 💬 **Smart Follow-up & Course Matching** with text normalization, longest-match disambiguation (e.g., `B.A. LL.B` vs `LL.B`), and unknown-course protection
+* ⚡ **Cached Embeddings & Vector Store** (`all-MiniLM-L6-v2` + ChromaDB) for fast retrieval
+* 🤖 **100% Local LLM** using Ollama (`llama3.2`) — no paid external LLM API required
+* 🚀 **One-Click Windows Launcher** ([run_project.bat](run_project.bat)) to start Ollama, FastAPI, and Vite together
+* 🧪 **Automated Test Suite** (`60` tests covering RAG, direct answers, and session isolation)
 
 ---
 
-## 🧠 RAG Architecture
-
-The chatbot follows a Retrieval-Augmented Generation pipeline:
+## 🧠 RAG & Session Architecture
 
 ```text
-                    User Question
-                         │
-                         ▼
-                  FastAPI Backend
-                         │
-                         ▼
-                 Question Processing
-                         │
-                         ▼
-              ┌─────────────────────┐
-              │     ChromaDB        │
-              │  Vector Retrieval   │
-              └─────────────────────┘
-                         │
-                         ▼
-              Relevant Course Context
-                         │
-                         ▼
-                  Prompt Generation
-                         │
-                         ▼
-                 Ollama / Llama 3.2
-                         │
-                         ▼
-                  Generated Answer
-                         │
-                         ▼
-                     Frontend
+                User Question + session_id
+                             │
+                             ▼
+                     FastAPI Backend
+                             │
+               ┌─────────────┴─────────────┐
+               ▼                           ▼
+     SessionManager (UUID)        Course / Intent Matching
+     (Isolated History &          (Direct CSV Response or
+      Follow-up Context)           Unknown-Course Guard)
+               │                           │
+               └─────────────┬─────────────┘
+                             ▼ (for general/open queries)
+                  ChromaDB Vector Retrieval
+                             │
+                             ▼
+                  Prompt Build + Ollama (llama3.2)
+                             │
+                             ▼
+               Markdown Response → React Chat Widget
 ```
 
-### Retrieval Flow
+### Retrieval & Response Flow
 
-1. User submits a question.
-2. The backend processes the question.
-3. Relevant course information is retrieved from ChromaDB.
-4. Retrieved context is added to the prompt.
-5. Llama 3.2 generates the final response.
-6. The response is returned to the frontend.
+1. Frontend generates/maintains a unique UUID `session_id` in `sessionStorage` and sends it with every request.
+2. Backend isolates conversation history per session and resolves follow-up questions (e.g., *"how many seats?"*, *"what is its duration?"*) against that user's last discussed course.
+3. Exact course/attribute queries return structured Markdown tables and lists directly from `courses.csv` in milliseconds.
+4. Open-ended queries retrieve top matching chunks from ChromaDB (`university_courses`) and generate a grounded Markdown answer via Ollama (`llama3.2`).
 
 ---
 
@@ -91,42 +74,24 @@ The chatbot follows a Retrieval-Augmented Generation pipeline:
 
 ### Frontend
 
-* React
-* Vite
-* JavaScript
-* HTML
-* CSS
+* React 19 + Vite 8
+* `react-markdown` + `remark-gfm`
+* JavaScript, HTML, CSS
 
-### Backend
+### Backend & AI
 
-* Python
-* FastAPI
-* LangChain
-
-### RAG
-
-* ChromaDB
-* HuggingFace Embeddings
-* `sentence-transformers/all-MiniLM-L6-v2`
-
-### LLM
-
-* Ollama
-* Llama 3.2
-
-### Data
-
-* CSV
+* Python + FastAPI + Uvicorn
+* LangChain (`langchain`, `langchain-chroma`, `langchain-huggingface`, `langchain-ollama`)
+* ChromaDB Vector Store
+* HuggingFace Sentence Embeddings (`sentence-transformers/all-MiniLM-L6-v2`)
+* Ollama (`llama3.2`)
 * Pandas
 
-### Testing
+### Testing & Tooling
 
-* Pytest
-
-### Version Control
-
-* Git
-* GitHub
+* Pytest (`tests/test_chat.py`, `tests/test_session.py`)
+* ESLint (`frontend`)
+* Git & GitHub
 
 ---
 
@@ -137,98 +102,63 @@ student-counselling-ai/
 │
 ├── backend/
 │   ├── app/
-│   │   ├── rag/
-│   │   │   ├── embeddings.py
-│   │   │   ├── retriever.py
-│   │   │   ├── pipeline.py
-│   │   │   └── ...
+│   │   ├── llm/
+│   │   │   ├── model.py              # Cached ChatOllama (llama3.2) config
+│   │   │   └── prompts.py            # Grounded Markdown prompt rules
 │   │   │
-│   │   └── llm/
-│   │       ├── model.py
-│   │       ├── prompts.py
-│   │       └── ...
+│   │   └── rag/
+│   │       ├── embeddings.py         # Cached HuggingFace embeddings
+│   │       ├── loader.py             # CSV course loader
+│   │       ├── pipeline.py           # Course matching, direct Markdown & RAG pipeline
+│   │       ├── retriever.py          # Cached ChromaDB vector store retriever
+│   │       └── vector_store.py       # Script to build ChromaDB index
 │   │
-│   └── main.py
+│   ├── main.py                       # FastAPI app (/chat, /session/clear, /health)
+│   └── session_manager.py            # Thread-safe in-memory multi-user session store
 │
 ├── data/
-│   └── raw/
-│       └── courses.csv
+│   ├── raw/
+│   │   └── courses.csv               # CRSU course dataset (18 courses)
+│   └── chroma_db/                    # Local ChromaDB persistence (gitignored)
 │
 ├── frontend/
-│   ├── src/
 │   ├── public/
+│   │   └── crsu-logo.png
+│   ├── src/
+│   │   ├── assets/                   # CRSU emblem, campus & card visuals
+│   │   ├── components/
+│   │   │   ├── ChatWidget.jsx        # Degree Desk floating widget + Markdown + sessions
+│   │   │   ├── ChatWidget.css
+│   │   │   ├── UniversityPortal.jsx  # CRSU IUMS-style university portal UI
+│   │   │   └── UniversityPortal.css
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── index.html
 │   └── package.json
 │
 ├── tests/
+│   ├── test_chat.py                  # 49 chatbot & RAG accuracy tests
+│   └── test_session.py               # 11 session isolation, matching & API tests
 │
 ├── .gitignore
-├── README.md
-└── requirements.txt
+├── requirements.txt
+├── run_project.bat                   # One-click Windows launcher
+└── README.md
 ```
 
 ---
 
 ## 📊 Current Dataset
 
-The chatbot currently uses university course information containing details such as:
+The knowledge base (`data/raw/courses.csv`) currently includes **18 CRSU courses** with:
 
-* Course Name
-* Department
-* Duration
-* Total Seats
-* Admission Mode
+* Course Name & Department
+* Duration & Total Seats
+* Admission Mode & Admission Process
 * Eligibility Criteria
-* First Semester Fee
-* Second Semester Fee
+* 1st Semester Fee & 2nd Semester Fee
 * Chairperson / HOD
 * Contact & Helpline
-* Admission Process
-
-The current dataset contains information for **18 courses**.
-
----
-
-## ⚡ Performance
-
-The project includes performance monitoring for the RAG pipeline.
-
-### Warm Request Performance
-
-After the embedding model and retriever are initialized:
-
-```text
-🔧 Retriever Creation: 0.0000 sec
-🔎 Retrieval:          ~0.03 sec
-📝 Prompt Build:       ~0.00 sec
-🤖 LLM:                ~2.5 sec
-⏱️ Total:              ~2.6 sec
-```
-
-### Optimization
-
-Embedding and retriever initialization are cached so that expensive initialization does not happen for every request.
-
-The first request may take longer because the embedding model and vector store need to be initialized.
-
-Subsequent requests reuse the cached components.
-
----
-
-## 🧪 Testing
-
-The project currently has an automated test suite.
-
-```text
-49 passed
-```
-
-Tests are used to verify the chatbot's responses and core functionality.
-
-Run the tests with:
-
-```bash
-pytest -v
-```
 
 ---
 
@@ -241,139 +171,141 @@ git clone https://github.com/niteshjind/Student-Counselling-Ai-chatbot.git
 cd Student-Counselling-Ai-chatbot
 ```
 
-### 2. Create a virtual environment
+### 2. Create & activate Python virtual environment
 
-```bash
+```powershell
 python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Activate the virtual environment
+*(Windows Git Bash: `source .venv/Scripts/activate`)*
 
-#### Windows Git Bash
-
-```bash
-source .venv/Scripts/activate
-```
-
-### 4. Install dependencies
+### 3. Install backend dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
----
+### 4. Build the ChromaDB vector store (first-time setup)
 
-## 🤖 Ollama Setup
+```bash
+python backend/app/rag/vector_store.py
+```
 
-Install Ollama and make sure it is running.
+### 5. Install frontend dependencies
 
-Pull the required model:
+```bash
+npm --prefix frontend install
+```
+
+### 6. Setup Ollama
+
+Install Ollama and pull the local model:
 
 ```bash
 ollama pull llama3.2
 ```
 
-Check the installed model:
+---
 
-```bash
-ollama list
-```
+## ▶️ Running the Project
 
-The chatbot uses the local Llama 3.2 model through Ollama.
+### Option A: One-Click Windows Launcher
 
-No external LLM API key is required for the current setup.
+Double-click **`run_project.bat`** in the root folder (or run `.\run_project.bat`). It automatically checks/starts:
+1. **Ollama** on port `11434`
+2. **FastAPI Backend** on `http://127.0.0.1:8000`
+3. **React + Vite Frontend** on `http://localhost:5173`
+
+### Option B: Manual Terminals
+
+1. **Start Ollama:**
+   ```bash
+   ollama serve
+   ```
+2. **Start Backend:**
+   ```powershell
+   $env:PYTHONUTF8="1"
+   .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+   ```
+3. **Start Frontend:**
+   ```bash
+   npm --prefix frontend run dev
+   ```
+
+Open `http://localhost:5173` in your browser.
 
 ---
 
-## ▶️ Running the Backend
+## 🔌 API Endpoints
 
-From the project directory:
+### `POST /chat`
 
-```bash
-cd backend
-```
-
-Start the FastAPI server:
-
-```bash
-uvicorn main:app --reload
-```
-
-The backend will be available locally through the FastAPI server.
-
----
-
-## ▶️ Running the Frontend
-
-Open another terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Vite will provide the local frontend development URL.
-
----
-
-## 🔌 API
-
-The backend provides a chat endpoint:
-
-```text
-POST /chat
-```
-
-The endpoint accepts a user's question and returns the chatbot response.
-
-Example request:
+Accepts a student query and optional `session_id`:
 
 ```json
 {
-  "question": "What is the eligibility for BBA?"
+  "message": "What is the eligibility for BBA?",
+  "session_id": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
+Response:
+
+```json
+{
+  "reply": "### 🎓 BBA Eligibility\n\n📋 **Eligibility Criteria:** 10+2 Examination with English as one of the subjects",
+  "session_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+### `POST /session/clear`
+
+Clears a specific user's in-memory conversation history:
+
+```json
+{
+  "session_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+### `GET /health`
+
+Returns `{"status": "healthy"}`.
+
 ---
 
-## 🔐 Privacy & API Usage
+## 🧪 Testing & Verification
 
-The current chatbot architecture is designed to run the LLM locally using Ollama.
+### Backend Tests (Ollama must be running)
 
-Therefore, the project does not depend on an external paid LLM API for generating responses.
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/ -v
+```
 
-The university course information is stored locally and retrieved through the project's RAG pipeline.
+Latest verified run: **60 passed** (`49` tests in `tests/test_chat.py` + `11` tests in `tests/test_session.py`).
 
----
+### Frontend Checks
 
-## 🚀 Future Improvements
-
-Planned improvements include:
-
-* 🌐 Production deployment
-* 💬 Improved chatbot UI
-* 🎓 Integration with the university portal
-* 📱 Responsive mobile interface
-* 🔎 Improved retrieval and ranking
-* 📚 Support for additional university documents
-* 🧠 Better conversational context
-* 📊 Usage and performance analytics
+```bash
+npm --prefix frontend run lint
+npm --prefix frontend run build
+```
 
 ---
 
 ## 👨‍💻 Project Status
 
 ```text
-RAG Pipeline        ✅
-Vector Database     ✅
-Local LLM           ✅
-Course Dataset      ✅
-FastAPI Backend     ✅
-React Frontend      🚧
-Automated Testing   ✅
-Performance Tuning  ✅
-Deployment          🚧
+CRSU Portal UI & Degree Desk Widget   ✅
+Multi-User Session Memory             ✅
+Markdown & Table Rendering            ✅
+Course Matching & RAG Pipeline        ✅
+Local LLM (Ollama llama3.2)           ✅
+FastAPI Backend & Validation          ✅
+Automated Testing (60 tests)          ✅
+One-Click Windows Launcher            ✅
+Cloud Production Deployment           🚧
 ```
 
 ---
