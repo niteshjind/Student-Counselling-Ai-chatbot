@@ -180,7 +180,7 @@ export default function UniversityPortal({ onOpenChat }) {
             </h2>
             <p className="hero-tag">Integrated University Management System</p>
             <button className="hero-chat-trigger" onClick={() => onOpenChat()}>
-              💬 Open Student Counselling Assistant
+              💬 Open Degree Desk AI
             </button>
           </div>
 
@@ -313,14 +313,14 @@ export default function UniversityPortal({ onOpenChat }) {
               <li><a href="#quick-services">Online Admission 2026</a></li>
               <li><a href="#quick-services">Examination & Results</a></li>
               <li><a href="#quick-services" onClick={(e) => { e.preventDefault(); onOpenChat("What courses are available?"); }}>Programmes & Syllabi</a></li>
-              <li><a href="#counselling" onClick={(e) => { e.preventDefault(); onOpenChat(); }}>AI Student Counsellor</a></li>
+              <li><a href="#counselling" onClick={(e) => { e.preventDefault(); onOpenChat(); }}>Degree Desk AI</a></li>
             </ul>
           </div>
         </div>
 
         <div className="footer-bottom-bar">
           <p>© 2026 Chaudhary Ranbir Singh University, Jind. All Rights Reserved.</p>
-          <p>AI Student Counselling Portal • Powered by RAG Pipeline</p>
+          <p>Degree Desk • CRSU Student Counselling Portal</p>
         </div>
       </footer>
 
@@ -348,7 +348,7 @@ export default function UniversityPortal({ onOpenChat }) {
                 onOpenChat(q);
               }}
             >
-              💬 Ask AI Counsellor
+              💬 Ask Degree Desk
             </button>
           )}
         </div>

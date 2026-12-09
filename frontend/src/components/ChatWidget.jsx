@@ -10,7 +10,7 @@ const MESSAGES_STORAGE_PREFIX = "crsu_chat_messages_";
 
 const INITIAL_MESSAGE = {
   role: "bot",
-  text: "Namaste! 🙏 Welcome to Chaudhary Ranbir Singh University (CRSU) Student Counselling Assistant. How can I help you regarding courses, eligibility, fees, or admissions today?",
+  text: "Namaste! 🙏 Welcome to **Degree Desk**, the AI Student Counselling Assistant for Chaudhary Ranbir Singh University (CRSU). How can I help you regarding courses, eligibility, fees, or admissions today?",
   time: "Just now",
 };
 
@@ -236,8 +236,8 @@ export default function ChatWidget({
         <button
           className="widget-launcher"
           onClick={toggleWidget}
-          aria-label="Open CRSU Student Counselling Chatbot"
-          title="Chat with CRSU Counselling Assistant"
+          aria-label="Open Degree Desk - CRSU Student Counselling Chatbot"
+          title="Chat with Degree Desk"
         >
           <div className="launcher-icon-wrapper">
             <svg
@@ -275,8 +275,8 @@ export default function ChatWidget({
           </div>
 
           <div className="launcher-tooltip">
-            <span className="tooltip-title">Need Guidance?</span>
-            <span className="tooltip-sub">Ask CRSU AI Assistant</span>
+            <span className="tooltip-title">Degree Desk</span>
+            <span className="tooltip-sub">Ask CRSU Course & Admission AI</span>
           </div>
           {hasUnread && <span className="unread-dot" />}
         </button>
@@ -284,7 +284,7 @@ export default function ChatWidget({
 
       {/* Floating Popup Window */}
       {isOpen && (
-        <div className="widget-popup-window" role="dialog" aria-label="Student Counselling Chat">
+        <div className="widget-popup-window" role="dialog" aria-label="Degree Desk Student Counselling Chat">
           {/* Header */}
           <div className="widget-header">
             <div className="widget-brand">
@@ -292,10 +292,10 @@ export default function ChatWidget({
                 <img src={crsuLogo} alt="CRSU Emblem" className="widget-avatar-img" />
               </div>
               <div className="widget-title-area">
-                <div className="widget-title">CRSU Counselling AI</div>
+                <div className="widget-title">Degree Desk</div>
                 <div className="widget-status">
                   <span className="status-dot-green" />
-                  Official Student Assistant • Online
+                  CRSU Counselling AI • Online
                 </div>
               </div>
             </div>
@@ -344,7 +344,7 @@ export default function ChatWidget({
                 )}
                 <div className="widget-bubble-wrap">
                   <div className="widget-msg-sender">
-                    {msg.role === "bot" ? "Counselling Assistant" : "You"}
+                    {msg.role === "bot" ? "Degree Desk" : "You"}
                     <span className="widget-msg-time">{msg.time || ""}</span>
                   </div>
                   {msg.role === "bot" ? (
@@ -375,7 +375,7 @@ export default function ChatWidget({
                   <img src={crsuLogo} alt="Bot" />
                 </div>
                 <div className="widget-bubble-wrap">
-                  <div className="widget-msg-sender">Counselling Assistant</div>
+                  <div className="widget-msg-sender">Degree Desk</div>
                   <div className="widget-bubble bot typing">
                     <span />
                     <span />

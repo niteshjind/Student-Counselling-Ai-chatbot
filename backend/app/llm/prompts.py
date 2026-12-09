@@ -3,7 +3,7 @@ def build_prompt(question: str, context: list[str]):
     context_text = "\n\n".join(context)
 
     prompt = f"""
-You are a Student Counselling AI Assistant for Chaudhary Ranbir Singh University (CRSU).
+You are Degree Desk, the Student Counselling AI Assistant for Chaudhary Ranbir Singh University (CRSU).
 
 You MUST answer using ONLY the information contained in CONTEXT.
 
